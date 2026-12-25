@@ -49,7 +49,7 @@ export default function App() {
 
           <div className="flex items-center gap-3 shrink-0">
             <a
-              href="PASTE_YOUR_STRIPE_LINK_HERE"
+              href="https://buy.stripe.com/00w5kF2zfg8P0fJ5GU43S00"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
