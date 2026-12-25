@@ -1,0 +1,6 @@
+{
+  "name": "TSP Compass",
+  "description": "Unified Federal & Military Thrift Savings Plan calculator with 2027 IRS limits, FERS/BRS matching, and Mutual Fund Window fee-drag analysis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

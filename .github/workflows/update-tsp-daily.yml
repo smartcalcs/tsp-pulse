@@ -1,0 +1,38 @@
+name: Update Daily TSP Fund Prices
+
+on:
+  schedule:
+    # Runs at 01:30 UTC Tuesday–Saturday (after Mon–Fri TSP share price posting)
+    - cron: '30 1 * * 2-6'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-tsp-daily:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch and parse latest TSP fund prices
+        run: node scripts/fetch-tsp.mjs
+
+      - name: Commit and push updated tsp-daily.json if changed
+        run: |
+          if git diff --quiet public/tsp-daily.json; then
+            echo "No changes to public/tsp-daily.json"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/tsp-daily.json
+          AS_OF=$(node -e "console.log(JSON.parse(require('fs').readFileSync('public/tsp-daily.json','utf8')).asOf)")
+          git commit -m "chore(data): update TSP daily fund prices (${AS_OF})"
+          git push
