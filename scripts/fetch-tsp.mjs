@@ -300,7 +300,7 @@ async function main() {
 
   const response = await fetch(TSP_CSV_URL, {
     headers: {
-      'User-Agent': 'TSP-Compass-Daily-Updater/1.0',
+      'User-Agent': 'TSP-Pulse-Updater/1.0',
       Accept: 'text/csv,text/plain,*/*',
     },
   });

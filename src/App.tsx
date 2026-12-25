@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Compass, HeartHandshake } from 'lucide-react';
+import { Activity, HeartHandshake } from 'lucide-react';
 import { TaxYear } from './data/tspData';
 import { TspPriceTicker } from './components/TspPriceTicker';
 import { GrowthMatchTab } from './components/GrowthMatchTab';
@@ -35,9 +35,9 @@ export default function App() {
               className="flex items-center gap-2.5 text-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-900 rounded-md"
             >
               <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-slate-900 text-white shrink-0">
-                <Compass className="w-4 h-4" aria-hidden="true" />
+                <Activity className="w-4 h-4" aria-hidden="true" />
               </span>
-              <span className="font-display text-lg font-bold tracking-tight">TSP Compass</span>
+              <span className="font-display text-lg font-bold tracking-tight">TSP Pulse</span>
             </a>
             <span
               className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-blue-50 text-blue-900 border border-blue-200/80 whitespace-nowrap shrink-0"
@@ -117,7 +117,7 @@ export default function App() {
           {/* Two Main Tabs Directly Below Header */}
           <div
             role="tablist"
-            aria-label="TSP Compass Calculators"
+            aria-label="TSP Pulse Calculators"
             className="flex border-b border-slate-200 gap-3.5 sm:gap-6 overflow-x-auto pt-1"
           >
             <button
@@ -175,8 +175,8 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-              <Compass className="w-4 h-4 text-blue-900" aria-hidden="true" />
-              <span>TSP Compass</span>
+              <Activity className="w-4 h-4 text-blue-900" aria-hidden="true" />
+              <span>TSP Pulse</span>
               <span className="text-slate-400 font-normal" aria-hidden="true">
                 ·
               </span>

@@ -15,15 +15,15 @@ const MODAL_CONTENT: Record<
   privacy: {
     title: 'Privacy Policy',
     paragraphs: [
-      'TSP Compass runs 100% locally in your web browser. None of the pay grades, balances, contribution percentages, or retirement assumptions you enter are ever transmitted to a server, stored in a remote database, or shared with third parties.',
+      'TSP Pulse runs 100% locally in your web browser. None of the pay grades, balances, contribution percentages, or retirement assumptions you enter are ever transmitted to a server, stored in a remote database, or shared with third parties.',
       'Because no personal financial data leaves your device, you do not need to create an account or link your Thrift Savings Plan login to model retirement scenarios.',
       'Standard web analytics or hosting logs (if enabled by a future site operator) do not have access to calculator form inputs.',
     ],
   },
   about: {
-    title: 'About TSP Compass',
+    title: 'About TSP Pulse',
     paragraphs: [
-      'TSP Compass is an independent, browser-based retirement planning tool designed specifically for U.S. federal civilian employees (FERS/CSRS) and uniformed military service members (BRS and Legacy High-3).',
+      'TSP Pulse is an independent, browser-based retirement planning tool designed specifically for U.S. federal civilian employees (FERS/CSRS) and uniformed military service members (BRS and Legacy High-3).',
       'Our goal is to make statutory IRS contribution limits, pay-period matching rules, SECURE 2.0 catch-up provisions, and Mutual Fund Window fee structures transparent so you can verify your numbers alongside your LES or SF-50.',
     ],
   },
@@ -45,9 +45,9 @@ const MODAL_CONTENT: Record<
     ],
   },
   support: {
-    title: 'Support TSP Compass',
+    title: 'Support TSP Pulse',
     paragraphs: [
-      'TSP Compass is maintained as a free, ad-supported educational calculator with zero logins and zero paywalls for federal employees and military service members.',
+      'TSP Pulse is maintained as a free, ad-supported educational calculator with zero logins and zero paywalls for federal employees and military service members.',
       'Found a pay table discrepancy or want to suggest a feature (such as FERS pension estimates, Combat Zone Tax Exclusion modeling, or Military Buyback analysis)? Reach out or bookmark this tool for your annual open-season TSP checkup.',
       'This Support button is currently configured as a placeholder link ready for your preferred donation or feedback URL.',
     ],
