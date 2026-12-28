@@ -363,7 +363,11 @@ export const MfwFeeCheckTab: React.FC = () => {
         </section>
 
         {/* RIGHT COLUMN: LIVE MFW VERDICT & COMPARISON CHART */}
-        <section aria-label="Mutual Fund Window Fee Analysis Results" className="lg:col-span-7 space-y-6">
+        <section
+          id="mfw-results-section"
+          aria-label="Mutual Fund Window Fee Analysis Results"
+          className="lg:col-span-7 space-y-6 scroll-mt-4"
+        >
           {/* Verdict Banner */}
           <div
             data-testid="mfw-verdict-banner"
@@ -553,6 +557,41 @@ export const MfwFeeCheckTab: React.FC = () => {
             </div>
           </div>
         </section>
+      </div>
+
+      {/* Mobile-Only Sticky Live MFW Verdict Bar */}
+      <div
+        data-testid="mobile-sticky-mfw-bar"
+        className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-4 py-2.5 shadow-lg lg:hidden"
+      >
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500 truncate">
+              Net MFW Verdict ({horizonYears}Y)
+            </p>
+            <p
+              data-testid="mobile-sticky-mfw-verdict"
+              className={`text-sm font-bold font-mono tabular-nums truncate ${
+                result.mfwWins ? 'text-emerald-700' : 'text-amber-700'
+              }`}
+            >
+              {result.mfwWins
+                ? `MFW +${formatCurrency(result.netAdvantageDollar)}`
+                : `Core TSP +${formatCurrency(Math.abs(result.netAdvantageDollar))}`}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              document
+                .getElementById('mfw-results-section')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }
+            className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+          >
+            See Chart ↓
+          </button>
+        </div>
       </div>
     </div>
   );

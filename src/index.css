@@ -86,3 +86,13 @@ input[type="range"].tsp-slider-emerald::-moz-range-thumb {
     scroll-behavior: auto;
   }
 }
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+

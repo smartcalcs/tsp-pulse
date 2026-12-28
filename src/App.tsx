@@ -114,11 +114,11 @@ export default function App() {
             </div>
           </div>
 
-          {/* Two Main Tabs Directly Below Header */}
+          {/* Two Main Tabs Directly Below Header (2-col segmented on mobile, underlined bar on sm+) */}
           <div
             role="tablist"
             aria-label="TSP Pulse Calculators"
-            className="flex border-b border-slate-200 gap-3.5 sm:gap-6 overflow-x-auto pt-1"
+            className="grid grid-cols-2 w-full gap-1 p-1 bg-slate-200/75 rounded-lg sm:flex sm:w-auto sm:p-0 sm:bg-transparent sm:rounded-none sm:border-b sm:border-slate-200 sm:gap-6 sm:pt-1"
           >
             <button
               type="button"
@@ -127,13 +127,14 @@ export default function App() {
               aria-selected={activeTab === 'growth'}
               aria-controls="panel-growth"
               onClick={() => setActiveTab('growth')}
-              className={`pb-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 rounded-t-sm ${
+              className={`py-2 px-2 text-xs font-semibold rounded-md transition-colors text-center whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 sm:py-0 sm:px-0 sm:pb-3 sm:text-sm sm:rounded-none sm:rounded-t-sm sm:border-b-2 sm:shadow-none sm:bg-transparent ${
                 activeTab === 'growth'
-                  ? 'border-blue-900 text-blue-900'
-                  : 'border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'
+                  ? 'bg-white text-blue-900 shadow-xs sm:border-blue-900'
+                  : 'text-slate-600 hover:text-slate-900 sm:border-transparent sm:hover:border-slate-300'
               }`}
             >
-              TSP Growth &amp; Match
+              <span className="sm:hidden">Growth &amp; Match</span>
+              <span className="hidden sm:inline">TSP Growth &amp; Match</span>
             </button>
             <button
               type="button"
@@ -142,13 +143,14 @@ export default function App() {
               aria-selected={activeTab === 'mfw'}
               aria-controls="panel-mfw"
               onClick={() => setActiveTab('mfw')}
-              className={`pb-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 rounded-t-sm ${
+              className={`py-2 px-2 text-xs font-semibold rounded-md transition-colors text-center whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 sm:py-0 sm:px-0 sm:pb-3 sm:text-sm sm:rounded-none sm:rounded-t-sm sm:border-b-2 sm:shadow-none sm:bg-transparent ${
                 activeTab === 'mfw'
-                  ? 'border-blue-900 text-blue-900'
-                  : 'border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'
+                  ? 'bg-white text-blue-900 shadow-xs sm:border-blue-900'
+                  : 'text-slate-600 hover:text-slate-900 sm:border-transparent sm:hover:border-slate-300'
               }`}
             >
-              Mutual Fund Window (MFW) Fee Check
+              <span className="sm:hidden">MFW Fee Check</span>
+              <span className="hidden sm:inline">Mutual Fund Window (MFW) Fee Check</span>
             </button>
           </div>
         </div>
@@ -170,8 +172,8 @@ export default function App() {
         <EducationalSection />
       </main>
 
-      {/* Footer with Modals & Prominent Disclaimer */}
-      <footer className="mt-14 bg-white border-t border-slate-200">
+      {/* Footer with Modals & Prominent Disclaimer (extra bottom clearance on mobile for sticky results bar) */}
+      <footer className="mt-14 bg-white border-t border-slate-200 pb-20 lg:pb-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">

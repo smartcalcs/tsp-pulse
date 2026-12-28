@@ -763,12 +763,12 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
 
         {/* 3. Contributions & Roth/Traditional Split */}
         <div className="p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <h2 className="text-base font-semibold text-slate-900">3. Contributions &amp; Tax Mix</h2>
             <div
               role="group"
               aria-label="Contribution Input Mode"
-              className="inline-flex p-0.5 bg-slate-100 rounded-md"
+              className="inline-flex p-0.5 bg-slate-100 rounded-md self-start sm:self-auto"
             >
               <button
                 type="button"
@@ -1111,7 +1111,11 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
       </section>
 
       {/* RIGHT COLUMN: LIVE RESULTS */}
-      <section aria-label="TSP Projection Results" className="lg:col-span-7 space-y-6">
+      <section
+        id="growth-results-section"
+        aria-label="TSP Projection Results"
+        className="lg:col-span-7 space-y-6 scroll-mt-4"
+      >
         {/* Display Controls Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -1671,6 +1675,51 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
           )}
         </div>
       </section>
+
+      {/* Mobile-Only Sticky Live Results Bar */}
+      <div
+        data-testid="mobile-sticky-growth-bar"
+        className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-4 py-2.5 shadow-lg lg:hidden"
+      >
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="min-w-0">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500 truncate">
+                Projected Balance
+              </p>
+              <p
+                data-testid="mobile-sticky-balance"
+                className="text-sm font-bold font-mono tabular-nums text-slate-900"
+              >
+                {formatCompactCurrency(projection.projectedBalance)}
+              </p>
+            </div>
+            <div className="h-7 w-px bg-slate-200 shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500 truncate">
+                Est. Monthly (4%)
+              </p>
+              <p
+                data-testid="mobile-sticky-monthly"
+                className="text-sm font-bold font-mono tabular-nums text-blue-900"
+              >
+                {formatCurrency(projection.estimatedMonthlyIncome)}/mo
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              document
+                .getElementById('growth-results-section')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }
+            className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+          >
+            See Chart ↓
+          </button>
+        </div>
+      </div>
     </div>
   );
 };
