@@ -173,14 +173,21 @@ export interface TspProjectionResult {
   yearlyData: TspYearPoint[];
 }
 
+function finiteOr(value: number | undefined, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
 export function calculateTspProjection(input: TspProjectionInput): TspProjectionResult {
   const payPeriodsPerYear = input.employmentType === 'federal' ? 26 : 12;
-  const safeBasePay = Math.max(0, input.annualBasePay);
+  const safeBasePay = Math.max(0, finiteOr(input.annualBasePay, 0));
   const safeSpecialAnnual =
-    input.employmentType === 'military' ? Math.max(0, input.monthlySpecialPay) * 12 : 0;
+    input.employmentType === 'military' ? Math.max(0, finiteOr(input.monthlySpecialPay, 0)) * 12 : 0;
   const totalCompYear1 = safeBasePay + safeSpecialAnnual;
-  const safeCurrentAge = Math.max(18, Math.min(80, Math.floor(input.currentAge)));
-  const safeTargetAge = Math.max(safeCurrentAge, Math.min(85, Math.floor(input.targetRetirementAge)));
+  const safeCurrentAge = Math.max(18, Math.min(75, Math.floor(finiteOr(input.currentAge, 18))));
+  const safeTargetAge = Math.max(
+    safeCurrentAge,
+    Math.min(85, Math.floor(finiteOr(input.targetRetirementAge, Math.max(25, safeCurrentAge))))
+  );
   const years = safeTargetAge - safeCurrentAge;
   const effectiveSeparationAge = input.earlySeparation
     ? Math.max(
@@ -188,21 +195,28 @@ export function calculateTspProjection(input: TspProjectionInput): TspProjection
         Math.min(
           safeTargetAge,
           Math.floor(
-            input.separationAge ?? Math.max(safeCurrentAge, Math.min(safeCurrentAge + 10, safeTargetAge - 1))
+            finiteOr(
+              input.separationAge,
+              Math.max(safeCurrentAge, Math.min(safeCurrentAge + 10, safeTargetAge - 1))
+            )
           )
         )
       )
     : null;
   const contributingYears =
     effectiveSeparationAge !== null ? effectiveSeparationAge - safeCurrentAge : years;
-  const safeCurrentBalance = Math.max(0, input.currentBalance);
-  const inflationRate = (input.inflationRatePct ?? DEFAULT_INFLATION_RATE_PCT) / 100;
+  const safeCurrentBalance = Math.max(0, finiteOr(input.currentBalance, 0));
+  const safePayRaisePct = Math.max(0, Math.min(20, finiteOr(input.annualPayRaisePct, 0)));
+  const safeContributionPct = Math.max(0, finiteOr(input.contributionPct, 0));
+  const safeDollarPerPeriod = Math.max(0, finiteOr(input.dollarPerPayPeriod, 0));
+  const inflationRate =
+    Math.max(0, finiteOr(input.inflationRatePct, DEFAULT_INFLATION_RATE_PCT)) / 100;
 
   const irsLimitInfo = getIrsLimitForAge(safeCurrentAge, input.taxYear);
   const requestedAnnualEmployee =
     input.contributionMode === 'percent'
-      ? safeBasePay * (Math.max(0, input.contributionPct) / 100)
-      : Math.max(0, input.dollarPerPayPeriod) * payPeriodsPerYear;
+      ? safeBasePay * (safeContributionPct / 100)
+      : safeDollarPerPeriod * payPeriodsPerYear;
 
   const exceedsIrsCap = requestedAnnualEmployee > irsLimitInfo.totalLimit + 0.01;
   const effectiveAnnualEmployee = Math.min(requestedAnnualEmployee, irsLimitInfo.totalLimit);
@@ -234,10 +248,12 @@ export function calculateTspProjection(input: TspProjectionInput): TspProjection
   const year1TotalInflow = effectiveAnnualEmployee + year1Match.totalMatch;
 
   // Net annual growth rate after fund expense ratios
-  const netAnnualReturn = (input.expectedReturnPct - input.weightedExpenseRatioPct) / 100;
-  const monthlyRate = Math.pow(1 + netAnnualReturn, 1 / 12) - 1;
+  const safeExpectedReturnPct = finiteOr(input.expectedReturnPct, 0);
+  const safeWeightedErPct = Math.max(0, finiteOr(input.weightedExpenseRatioPct, 0));
+  const netAnnualReturn = (safeExpectedReturnPct - safeWeightedErPct) / 100;
+  const monthlyRate = Math.pow(Math.max(0.01, 1 + netAnnualReturn), 1 / 12) - 1;
 
-  const rothRatio = Math.max(0, Math.min(100, input.rothSplitPct)) / 100;
+  const rothRatio = Math.max(0, Math.min(100, finiteOr(input.rothSplitPct, 50))) / 100;
   let rothBalanceNominal = safeCurrentBalance * rothRatio;
   let tradBalanceNominal = safeCurrentBalance * (1 - rothRatio);
   let cumulativeEmployeeNominal = 0;
@@ -272,15 +288,15 @@ export function calculateTspProjection(input: TspProjectionInput): TspProjection
     let empTradThisYear = 0;
 
     if (isContributingThisYear) {
-      const payMultiplier = Math.pow(1 + input.annualPayRaisePct / 100, y - 1);
+      const payMultiplier = Math.pow(1 + safePayRaisePct / 100, y - 1);
       const basePayThisYear = safeBasePay * payMultiplier;
       const totalCompThisYear = basePayThisYear + safeSpecialAnnual;
       const yearLimits = getIrsLimitForAge(ageThisYear, input.taxYear);
 
       const rawEmpThisYear =
         input.contributionMode === 'percent'
-          ? basePayThisYear * (Math.max(0, input.contributionPct) / 100)
-          : Math.max(0, input.dollarPerPayPeriod) * payPeriodsPerYear;
+          ? basePayThisYear * (safeContributionPct / 100)
+          : safeDollarPerPeriod * payPeriodsPerYear;
 
       empThisYear = Math.min(rawEmpThisYear, yearLimits.totalLimit);
       const rawMatch = calculateAnnualAgencyMatch(basePayThisYear, empThisYear, input.hasMatch);

@@ -19,6 +19,7 @@ import {
   GS_STEPS,
   GsGrade,
   GsStep,
+  isGsPayCapped,
   lookupGsAnnualPay,
   lookupMilitaryAnnualBasicPay,
   MILITARY_GRADES,
@@ -90,6 +91,16 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
     return initialPlan.annualBasePay === initTable ? null : initialPlan.annualBasePay;
   });
   const effectiveAnnualBasePay = payOverride ?? tableAnnualPay;
+  const gsPayCapped =
+    employmentType === 'federal' &&
+    payOverride === null &&
+    isGsPayCapped(gsGrade, gsStep, localityId);
+
+  // Raw draft strings for smooth multi-digit typing (never clamp mid-keystroke; clamp onBlur)
+  const [basePayDraft, setBasePayDraft] = useState<string | null>(null);
+  const [currentAgeDraft, setCurrentAgeDraft] = useState<string | null>(null);
+  const [targetAgeDraft, setTargetAgeDraft] = useState<string | null>(null);
+  const [currentBalanceDraft, setCurrentBalanceDraft] = useState<string | null>(null);
 
   // 2. Age & Timeline
   const [currentAge, setCurrentAge] = useState<number>(initialPlan?.currentAge ?? 32);
@@ -288,6 +299,7 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
   const handleEmploymentSwitch = (nextType: EmploymentType) => {
     setEmploymentType(nextType);
     setPayOverride(null);
+    setBasePayDraft(null);
     // Keep dollar/pay-period and pacing periods sensible when switching between 26 and 12 pay periods
     const nextPay =
       nextType === 'federal'
@@ -399,6 +411,7 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
                   onChange={(e) => {
                     setGsGrade(e.target.value as GsGrade);
                     setPayOverride(null);
+                    setBasePayDraft(null);
                   }}
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20"
                 >
@@ -419,6 +432,7 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
                   onChange={(e) => {
                     setGsStep(Number(e.target.value) as GsStep);
                     setPayOverride(null);
+                    setBasePayDraft(null);
                   }}
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20"
                 >
@@ -439,6 +453,7 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
                   onChange={(e) => {
                     setLocalityId(e.target.value);
                     setPayOverride(null);
+                    setBasePayDraft(null);
                   }}
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20"
                 >
@@ -476,6 +491,7 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
                   onChange={(e) => {
                     setMilGrade(e.target.value as MilitaryGrade);
                     setPayOverride(null);
+                    setBasePayDraft(null);
                   }}
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20"
                 >
@@ -496,6 +512,7 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
                   onChange={(e) => {
                     setMilYos(e.target.value as MilitaryYosBracket);
                     setPayOverride(null);
+                    setBasePayDraft(null);
                   }}
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20"
                 >
@@ -554,7 +571,10 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
               {payOverride !== null && (
                 <button
                   type="button"
-                  onClick={() => setPayOverride(null)}
+                  onClick={() => {
+                    setPayOverride(null);
+                    setBasePayDraft(null);
+                  }}
                   className="inline-flex items-center gap-1 text-xs font-medium text-blue-900 hover:underline"
                 >
                   <RotateCcw className="w-3 h-3" aria-hidden="true" />
@@ -571,13 +591,37 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
                 type="number"
                 min={0}
                 step={500}
-                value={effectiveAnnualBasePay}
-                onChange={(e) => setPayOverride(Math.max(0, Number(e.target.value) || 0))}
+                value={basePayDraft ?? String(effectiveAnnualBasePay)}
+                onChange={(e) => {
+                  const nextText = e.target.value;
+                  setBasePayDraft(nextText);
+                  if (nextText.trim() === '') return;
+                  const raw = Number(nextText);
+                  if (Number.isFinite(raw) && raw >= 0) {
+                    setPayOverride(Math.round(raw));
+                  }
+                }}
+                onBlur={() => {
+                  if (basePayDraft !== null) {
+                    const trimmed = basePayDraft.trim();
+                    if (trimmed === '') {
+                      setPayOverride(0);
+                    } else {
+                      const raw = Number(trimmed);
+                      if (Number.isFinite(raw)) {
+                        setPayOverride(Math.max(0, Math.round(raw)));
+                      }
+                    }
+                  }
+                  setBasePayDraft(null);
+                }}
                 className="w-full rounded-lg border border-slate-300 bg-slate-50/60 pl-7 pr-3 py-2 text-sm font-mono font-medium tabular-nums text-slate-900 focus:bg-white focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20"
               />
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              Auto-filled from 2026 pay tables (editable to match your LES/SF-50).
+              {gsPayCapped
+                ? 'Auto-filled from 2026 pay tables (capped at the $195,200 EX-IV statutory limit; editable to match your LES/SF-50).'
+                : 'Auto-filled from 2026 pay tables (editable to match your LES/SF-50).'}
             </p>
           </div>
         </div>
@@ -601,13 +645,33 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
                 type="number"
                 min={18}
                 max={75}
-                value={currentAge}
+                value={currentAgeDraft ?? String(currentAge)}
                 onChange={(e) => {
-                  const val = Math.max(18, Math.min(75, Number(e.target.value) || 18));
-                  const nextTarget = Math.max(val, targetRetirementAge);
-                  setCurrentAge(val);
-                  if (val > targetRetirementAge) setTargetRetirementAge(nextTarget);
-                  setSeparationAge((prev) => Math.max(val, Math.min(nextTarget, prev)));
+                  const nextText = e.target.value;
+                  setCurrentAgeDraft(nextText);
+                  if (nextText.trim() === '') return;
+                  const raw = Number(nextText);
+                  if (!Number.isFinite(raw)) return;
+                  if (raw >= 18 && raw <= 75) {
+                    const val = Math.floor(raw);
+                    const nextTarget = Math.max(val, targetRetirementAge);
+                    setCurrentAge(val);
+                    if (val > targetRetirementAge) setTargetRetirementAge(nextTarget);
+                    setSeparationAge((prev) => Math.max(val, Math.min(nextTarget, prev)));
+                  }
+                }}
+                onBlur={() => {
+                  if (currentAgeDraft !== null && currentAgeDraft.trim() !== '') {
+                    const raw = Number(currentAgeDraft);
+                    if (Number.isFinite(raw)) {
+                      const val = Math.max(18, Math.min(75, Math.floor(raw)));
+                      const nextTarget = Math.max(val, targetRetirementAge);
+                      setCurrentAge(val);
+                      if (val > targetRetirementAge) setTargetRetirementAge(nextTarget);
+                      setSeparationAge((prev) => Math.max(val, Math.min(nextTarget, prev)));
+                    }
+                  }
+                  setCurrentAgeDraft(null);
                 }}
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20"
               />
@@ -619,13 +683,33 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
               <input
                 id="retirement-age"
                 type="number"
-                min={currentAge}
+                min={Math.max(25, currentAge)}
                 max={85}
-                value={targetRetirementAge}
+                value={targetAgeDraft ?? String(targetRetirementAge)}
                 onChange={(e) => {
-                  const nextTarget = Math.max(currentAge, Math.min(85, Number(e.target.value) || currentAge));
-                  setTargetRetirementAge(nextTarget);
-                  setSeparationAge((prev) => Math.max(currentAge, Math.min(nextTarget, prev)));
+                  const nextText = e.target.value;
+                  setTargetAgeDraft(nextText);
+                  if (nextText.trim() === '') return;
+                  const raw = Number(nextText);
+                  if (!Number.isFinite(raw)) return;
+                  const minTarget = Math.max(25, currentAge);
+                  if (raw >= minTarget && raw <= 85) {
+                    const nextTarget = Math.floor(raw);
+                    setTargetRetirementAge(nextTarget);
+                    setSeparationAge((prev) => Math.max(currentAge, Math.min(nextTarget, prev)));
+                  }
+                }}
+                onBlur={() => {
+                  if (targetAgeDraft !== null && targetAgeDraft.trim() !== '') {
+                    const raw = Number(targetAgeDraft);
+                    if (Number.isFinite(raw)) {
+                      const minTarget = Math.max(25, currentAge);
+                      const nextTarget = Math.max(minTarget, Math.min(85, Math.floor(raw)));
+                      setTargetRetirementAge(nextTarget);
+                      setSeparationAge((prev) => Math.max(currentAge, Math.min(nextTarget, prev)));
+                    }
+                  }
+                  setTargetAgeDraft(null);
                 }}
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20"
               />
@@ -643,8 +727,30 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
                   type="number"
                   min={0}
                   step={1000}
-                  value={currentBalance}
-                  onChange={(e) => setCurrentBalance(Math.max(0, Number(e.target.value) || 0))}
+                  value={currentBalanceDraft ?? String(currentBalance)}
+                  onChange={(e) => {
+                    const nextText = e.target.value;
+                    setCurrentBalanceDraft(nextText);
+                    if (nextText.trim() === '') return;
+                    const raw = Number(nextText);
+                    if (Number.isFinite(raw) && raw >= 0) {
+                      setCurrentBalance(Math.round(raw));
+                    }
+                  }}
+                  onBlur={() => {
+                    if (currentBalanceDraft !== null) {
+                      const trimmed = currentBalanceDraft.trim();
+                      if (trimmed === '') {
+                        setCurrentBalance(0);
+                      } else {
+                        const raw = Number(trimmed);
+                        if (Number.isFinite(raw)) {
+                          setCurrentBalance(Math.max(0, Math.round(raw)));
+                        }
+                      }
+                    }
+                    setCurrentBalanceDraft(null);
+                  }}
                   className="w-full rounded-lg border border-slate-300 bg-white pl-7 pr-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20"
                 />
               </div>

@@ -515,5 +515,111 @@ test('buildHistoricalMfwBacktest deducts TSP MFW fixed & trade fees and compares
   assert.equal(backtest5Y.mfwOutperformed, true);
 });
 
+test('OPM_LOCALITIES includes 50+ 2026 official areas with Rest of U.S. pinned first and rest sorted alphabetically', async () => {
+  const { OPM_LOCALITIES } = await import('../data/tspData');
+
+  assert.ok(OPM_LOCALITIES.length >= 50, `Expected 50+ OPM localities, got ${OPM_LOCALITIES.length}`);
+  assert.equal(OPM_LOCALITIES[0].id, 'rus');
+  assert.equal(OPM_LOCALITIES[0].multiplier, 0.1706);
+
+  // Verify remaining localities are sorted alphabetically
+  const metroLabels = OPM_LOCALITIES.slice(1).map((l) => l.label);
+  const sortedCopy = [...metroLabels].sort((a, b) => a.localeCompare(b));
+  assert.deepEqual(metroLabels, sortedCopy);
+
+  // Verify key requested areas and backwards-compatible URL IDs exist
+  const ids = new Set(OPM_LOCALITIES.map((l) => l.id));
+  for (const requiredId of [
+    'rus',
+    'dc',
+    'sf',
+    'ny',
+    'la',
+    'sea',
+    'bos',
+    'hou',
+    'den',
+    'chi',
+    'dal',
+    'atl',
+    'phl',
+    'san',
+    'phx',
+    'mia',
+    'det',
+    'msp',
+    'pdx',
+    'sac',
+    'aus',
+    'rdu',
+    'orf',
+    'hsv',
+    'cos',
+    'sat',
+    'las',
+    'slc',
+    'tpa',
+    'mco',
+    'stl',
+    'pit',
+    'cle',
+    'cmh',
+    'cin',
+    'ind',
+    'mci',
+    'clt',
+    'hnl',
+    'ak',
+  ]) {
+    assert.ok(ids.has(requiredId), `Missing expected OPM locality ID: ${requiredId}`);
+  }
+});
+
+test('lookupGsAnnualPay applies 2026 GS base pay formula and caps at $195,200 EX-IV statutory limit', async () => {
+  const { GS_BASE_PAY_2026, GS_EX_IV_PAY_CAP_2026, isGsPayCapped } = await import('../data/tspData');
+
+  // Default GS-12 Step 4 Rest of U.S. = round(84110 * 1.1706) = 98459
+  assert.equal(GS_BASE_PAY_2026['GS-12'][3], 84110);
+  assert.equal(lookupGsAnnualPay('GS-12', 4, 'rus'), 98459);
+  assert.equal(isGsPayCapped('GS-12', 4, 'rus'), false);
+
+  // GS-15 Step 10 in San Jose-San Francisco-Oakland (+46.34%) would be $240,438 -> capped at $195,200
+  assert.equal(GS_EX_IV_PAY_CAP_2026, 195200);
+  assert.equal(lookupGsAnnualPay('GS-15', 10, 'sf'), 195200);
+  assert.equal(isGsPayCapped('GS-15', 10, 'sf'), true);
+
+  // GS-15 Step 10 in Washington-Baltimore-Arlington (+33.94%) -> also capped at $195,200
+  assert.equal(lookupGsAnnualPay('GS-15', 10, 'dc'), 195200);
+  assert.equal(isGsPayCapped('GS-15', 10, 'dc'), true);
+});
+
+test('calculateTspProjection safely handles intermediate, empty/NaN, and out-of-range values without NaN', () => {
+  const edge = calculateTspProjection({
+    taxYear: 2027,
+    employmentType: 'federal',
+    hasMatch: true,
+    annualBasePay: Number.NaN,
+    monthlySpecialPay: Number.NaN,
+    currentAge: 4, // mid-typing "45"
+    targetRetirementAge: 10, // mid-typing "65"
+    currentBalance: -500,
+    annualPayRaisePct: Number.NaN,
+    contributionMode: 'percent',
+    contributionPct: 10,
+    dollarPerPayPeriod: 400,
+    rothSplitPct: 50,
+    expectedReturnPct: 8.5,
+    weightedExpenseRatioPct: 0.04,
+    showTodaysDollars: false,
+    earlySeparation: true,
+    separationAge: 5,
+  });
+
+  assert.ok(Number.isFinite(edge.projectedBalance));
+  assert.ok(Number.isFinite(edge.estimatedMonthlyIncome));
+  assert.ok(edge.yearlyData.length >= 1);
+  assert.ok(edge.yearlyData.every((pt) => Number.isFinite(pt.totalBalance)));
+});
+
 
 
