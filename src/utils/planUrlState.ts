@@ -36,9 +36,11 @@ export interface ShareableTspPlan {
   allocation: FundAllocation;
   returnOverridePct: number | null;
   showTodaysDollars: boolean;
+  earlySeparation?: boolean;
+  separationAge?: number;
 }
 
-const PLAN_QUERY_KEYS = ['svc', 'pay', 'age', 'bal', 'cp', 'mix'] as const;
+const PLAN_QUERY_KEYS = ['svc', 'pay', 'age', 'bal', 'cp', 'mix', 'sep'] as const;
 
 function parseBoundedNumber(
   raw: string | null,
@@ -94,6 +96,12 @@ export function encodePlanToQueryString(plan: ShareableTspPlan): string {
   }
   if (plan.showTodaysDollars) {
     params.set('real', '1');
+  }
+  if (plan.earlySeparation) {
+    params.set('sep', '1');
+    if (plan.separationAge !== undefined && Number.isFinite(plan.separationAge)) {
+      params.set('sepage', String(Math.round(plan.separationAge)));
+    }
   }
 
   return params.toString();
@@ -224,6 +232,19 @@ export function decodePlanFromSearch(search: string): Partial<ShareableTspPlan> 
 
   if (params.has('real')) {
     restored.showTodaysDollars = params.get('real') === '1';
+  }
+
+  if (params.has('sep')) {
+    restored.earlySeparation = params.get('sep') === '1';
+  }
+
+  if (params.has('sepage')) {
+    const minSep = restored.currentAge ?? 18;
+    const maxSep = restored.targetRetirementAge ?? 85;
+    const defaultSep = Math.max(minSep, Math.min(minSep + 10, maxSep - 1));
+    restored.separationAge = Math.round(
+      parseBoundedNumber(params.get('sepage'), minSep, maxSep, defaultSep)
+    );
   }
 
   return restored;

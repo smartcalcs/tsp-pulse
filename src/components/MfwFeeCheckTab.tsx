@@ -16,6 +16,7 @@ import {
   formatCompactCurrency,
   formatCurrency,
 } from '../utils/tspCalculations';
+import { MfwTickerLookup } from './MfwTickerLookup';
 
 export const MfwFeeCheckTab: React.FC = () => {
   const [totalTspBalance, setTotalTspBalance] = useState<number>(100000);
@@ -63,6 +64,17 @@ export const MfwFeeCheckTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* Live Any-Ticker Lookup & Historical MFW Backtest */}
+      <MfwTickerLookup
+        totalTspBalance={totalTspBalance}
+        isEligible={isEligible}
+        effectiveMfwAmount={result.effectiveMfwAmount}
+        tradesPerYear={tradesPerYear}
+        mfwExpenseRatioPct={mfwExpenseRatioPct}
+        onChangeExpenseRatioPct={setMfwExpenseRatioPct}
+        onApplyExpectedReturn={(nextReturnPct) => setMfwExpectedReturnPct(nextReturnPct)}
+      />
+
       {/* Official TSP Mutual Fund Window Rules Summary */}
       <section
         aria-label="Official TSP Mutual Fund Window Rules"

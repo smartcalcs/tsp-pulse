@@ -4,6 +4,7 @@ import {
   AreaChart,
   CartesianGrid,
   Legend,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -101,6 +102,21 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
   const [annualPayRaisePct, setAnnualPayRaisePct] = useState<number>(
     initialPlan?.annualPayRaisePct ?? 2.0
   );
+  const [earlySeparation, setEarlySeparation] = useState<boolean>(
+    initialPlan?.earlySeparation ?? false
+  );
+  const [separationAge, setSeparationAge] = useState<number>(() => {
+    const initAge = initialPlan?.currentAge ?? 32;
+    const initRet = initialPlan?.targetRetirementAge ?? 60;
+    const defaultSep = Math.max(initAge, Math.min(initAge + 10, initRet - 1));
+    if (initialPlan?.separationAge !== undefined) {
+      return Math.max(initAge, Math.min(initRet, initialPlan.separationAge));
+    }
+    return defaultSep;
+  });
+  const [separationAgeDraft, setSeparationAgeDraft] = useState<string | null>(null);
+
+  const effectiveSeparationAge = Math.max(currentAge, Math.min(targetRetirementAge, separationAge));
 
   // 3. Contributions & Roth/Traditional Split
   const [contributionMode, setContributionMode] = useState<ContributionMode>(
@@ -173,6 +189,8 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
       weightedExpenseRatioPct: portfolioMetrics.weightedExpenseRatioPct,
       showTodaysDollars,
       inflationRatePct: DEFAULT_INFLATION_RATE_PCT,
+      earlySeparation,
+      separationAge: effectiveSeparationAge,
     });
   }, [
     taxYear,
@@ -191,6 +209,8 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
     effectiveReturnPct,
     portfolioMetrics.weightedExpenseRatioPct,
     showTodaysDollars,
+    earlySeparation,
+    effectiveSeparationAge,
   ]);
 
   const pacing = useMemo(() => {
@@ -233,6 +253,8 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
       allocation,
       returnOverridePct,
       showTodaysDollars,
+      earlySeparation,
+      separationAge: effectiveSeparationAge,
     });
 
     const fullUrl = `${window.location.origin}${window.location.pathname}?${query}`;
@@ -582,8 +604,10 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
                 value={currentAge}
                 onChange={(e) => {
                   const val = Math.max(18, Math.min(75, Number(e.target.value) || 18));
+                  const nextTarget = Math.max(val, targetRetirementAge);
                   setCurrentAge(val);
-                  if (val > targetRetirementAge) setTargetRetirementAge(val);
+                  if (val > targetRetirementAge) setTargetRetirementAge(nextTarget);
+                  setSeparationAge((prev) => Math.max(val, Math.min(nextTarget, prev)));
                 }}
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20"
               />
@@ -598,9 +622,11 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
                 min={currentAge}
                 max={85}
                 value={targetRetirementAge}
-                onChange={(e) =>
-                  setTargetRetirementAge(Math.max(currentAge, Math.min(85, Number(e.target.value) || currentAge)))
-                }
+                onChange={(e) => {
+                  const nextTarget = Math.max(currentAge, Math.min(85, Number(e.target.value) || currentAge));
+                  setTargetRetirementAge(nextTarget);
+                  setSeparationAge((prev) => Math.max(currentAge, Math.min(nextTarget, prev)));
+                }}
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20"
               />
             </div>
@@ -645,6 +671,93 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
                 </span>
               </div>
             </div>
+          </div>
+
+          {/* Optional Early Separation / Stop Contributing Early Toggle */}
+          <div className="pt-3 border-t border-slate-100 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <label
+                htmlFor="early-separation-switch"
+                className="text-xs font-medium text-slate-700 cursor-pointer select-none"
+              >
+                Leaving Federal / Military Service Early?
+              </label>
+              <button
+                id="early-separation-switch"
+                type="button"
+                role="switch"
+                aria-checked={earlySeparation}
+                onClick={() => {
+                  setEarlySeparation((prev) => {
+                    const next = !prev;
+                    if (next) {
+                      const defaultSep = Math.max(
+                        currentAge,
+                        Math.min(currentAge + 10, targetRetirementAge - 1)
+                      );
+                      setSeparationAge(defaultSep);
+                      setSeparationAgeDraft(null);
+                    }
+                    return next;
+                  });
+                }}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
+                  earlySeparation ? 'bg-blue-900' : 'bg-slate-300'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
+                    earlySeparation ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {earlySeparation && (
+              <div className="rounded-lg bg-slate-50 border border-slate-200/80 p-3.5 space-y-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <label
+                    htmlFor="separation-age"
+                    className="text-xs font-medium text-slate-700"
+                  >
+                    Age When Contributions Stop (Separation Age)
+                  </label>
+                  <input
+                    id="separation-age"
+                    type="number"
+                    min={currentAge}
+                    max={targetRetirementAge}
+                    value={separationAgeDraft ?? String(effectiveSeparationAge)}
+                    onChange={(e) => {
+                      const nextText = e.target.value;
+                      setSeparationAgeDraft(nextText);
+                      if (nextText.trim() === '') return;
+                      const raw = Number(nextText);
+                      if (!Number.isFinite(raw)) return;
+                      if (raw >= currentAge && raw <= targetRetirementAge) {
+                        setSeparationAge(Math.floor(raw));
+                      }
+                    }}
+                    onBlur={() => {
+                      if (separationAgeDraft !== null && separationAgeDraft.trim() !== '') {
+                        const raw = Number(separationAgeDraft);
+                        if (Number.isFinite(raw)) {
+                          setSeparationAge(
+                            Math.max(currentAge, Math.min(targetRetirementAge, Math.floor(raw)))
+                          );
+                        }
+                      }
+                      setSeparationAgeDraft(null);
+                    }}
+                    className="w-24 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-mono font-semibold tabular-nums text-slate-900 focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20"
+                  />
+                </div>
+                <p className="text-xs leading-relaxed text-slate-500">
+                  Employee contributions and agency/BRS matching stop at this age; your balance
+                  continues compounding until your Target Retirement Age.
+                </p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -1109,9 +1222,13 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
               {formatCurrency(projection.totalAgencyMatchEarned)}
             </p>
             <p className="mt-1.5 text-xs text-slate-500">
-              {hasMatch
-                ? `Free employer contributions (${projection.year1Match.effectiveMatchPct.toFixed(1)}% of Year-1 base pay)`
-                : 'No matching under CSRS / Legacy High-3'}
+              {!hasMatch
+                ? 'No matching under CSRS / Legacy High-3'
+                : earlySeparation && effectiveSeparationAge <= currentAge
+                  ? `Contributions stopped at Age ${effectiveSeparationAge} ($0 future match)`
+                  : earlySeparation && effectiveSeparationAge < targetRetirementAge
+                    ? `Earned through Age ${effectiveSeparationAge} (${projection.year1Match.effectiveMatchPct.toFixed(1)}% of Year-1 base pay)`
+                    : `Free employer contributions (${projection.year1Match.effectiveMatchPct.toFixed(1)}% of Year-1 base pay)`}
             </p>
           </div>
 
@@ -1167,16 +1284,23 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
                 ).toFixed(2)}% net of ER)
               </p>
             </div>
-            <span className="text-xs font-mono tabular-nums text-slate-500">
-              Age {currentAge} → {targetRetirementAge}
-            </span>
+            <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-slate-500">
+              <span>
+                Age {currentAge} → {targetRetirementAge}
+              </span>
+              {earlySeparation && (
+                <span className="text-amber-700 font-sans font-medium">
+                  · Contributions stop at Age {effectiveSeparationAge}
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="h-[320px] sm:h-[340px] w-full" data-testid="growth-chart-container">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
                 data={projection.yearlyData}
-                margin={{ top: 8, right: 12, left: 4, bottom: 4 }}
+                margin={{ top: 16, right: 12, left: 4, bottom: 4 }}
               >
                 <defs>
                   <linearGradient id="gradGrowth" x1="0" y1="0" x2="0" y2="1">
@@ -1250,6 +1374,13 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
                             </span>
                           </div>
                         </div>
+                        {earlySeparation && Number(label) >= effectiveSeparationAge && (
+                          <p className="pt-1.5 border-t border-slate-100 text-[11px] font-medium text-amber-700">
+                            {Number(label) === effectiveSeparationAge
+                              ? `Contributions & match stop at Age ${effectiveSeparationAge}`
+                              : 'Compounding only ($0 new contributions)'}
+                          </p>
+                        )}
                       </div>
                     );
                   }}
@@ -1294,6 +1425,26 @@ export const GrowthMatchTab: React.FC<GrowthMatchTabProps> = ({ taxYear, initial
                   strokeWidth={2}
                   fill="url(#gradGrowth)"
                 />
+                {earlySeparation && (
+                  <ReferenceLine
+                    x={effectiveSeparationAge}
+                    stroke="#d97706"
+                    strokeDasharray="4 4"
+                    strokeWidth={1.5}
+                    label={{
+                      value: 'Contributions Stop',
+                      position:
+                        yearsRemaining > 0 &&
+                        (effectiveSeparationAge - currentAge) / yearsRemaining > 0.65
+                          ? 'insideTopLeft'
+                          : 'insideTopRight',
+                      fill: '#92400e',
+                      fontSize: 11,
+                      fontWeight: 600,
+                      offset: 6,
+                    }}
+                  />
+                )}
               </AreaChart>
             </ResponsiveContainer>
           </div>

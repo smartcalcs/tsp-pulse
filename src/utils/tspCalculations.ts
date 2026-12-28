@@ -132,6 +132,8 @@ export interface TspProjectionInput {
   weightedExpenseRatioPct: number;
   showTodaysDollars: boolean;
   inflationRatePct?: number;
+  earlySeparation?: boolean;
+  separationAge?: number;
 }
 
 export interface TspYearPoint {
@@ -166,6 +168,8 @@ export interface TspProjectionResult {
   finalTraditionalBalance: number;
   rothSharePct: number;
   traditionalSharePct: number;
+  effectiveSeparationAge: number | null;
+  contributingYears: number;
   yearlyData: TspYearPoint[];
 }
 
@@ -178,6 +182,19 @@ export function calculateTspProjection(input: TspProjectionInput): TspProjection
   const safeCurrentAge = Math.max(18, Math.min(80, Math.floor(input.currentAge)));
   const safeTargetAge = Math.max(safeCurrentAge, Math.min(85, Math.floor(input.targetRetirementAge)));
   const years = safeTargetAge - safeCurrentAge;
+  const effectiveSeparationAge = input.earlySeparation
+    ? Math.max(
+        safeCurrentAge,
+        Math.min(
+          safeTargetAge,
+          Math.floor(
+            input.separationAge ?? Math.max(safeCurrentAge, Math.min(safeCurrentAge + 10, safeTargetAge - 1))
+          )
+        )
+      )
+    : null;
+  const contributingYears =
+    effectiveSeparationAge !== null ? effectiveSeparationAge - safeCurrentAge : years;
   const safeCurrentBalance = Math.max(0, input.currentBalance);
   const inflationRate = (input.inflationRatePct ?? DEFAULT_INFLATION_RATE_PCT) / 100;
 
@@ -246,35 +263,45 @@ export function calculateTspProjection(input: TspProjectionInput): TspProjection
 
   for (let y = 1; y <= years; y++) {
     const ageThisYear = safeCurrentAge + y - 1;
-    const payMultiplier = Math.pow(1 + input.annualPayRaisePct / 100, y - 1);
-    const basePayThisYear = safeBasePay * payMultiplier;
-    const totalCompThisYear = basePayThisYear + safeSpecialAnnual;
-    const yearLimits = getIrsLimitForAge(ageThisYear, input.taxYear);
+    const isContributingThisYear =
+      effectiveSeparationAge === null || ageThisYear < effectiveSeparationAge;
 
-    const rawEmpThisYear =
-      input.contributionMode === 'percent'
-        ? basePayThisYear * (Math.max(0, input.contributionPct) / 100)
-        : Math.max(0, input.dollarPerPayPeriod) * payPeriodsPerYear;
+    let empThisYear = 0;
+    let matchThisYear = 0;
+    let empRothThisYear = 0;
+    let empTradThisYear = 0;
 
-    const empThisYear = Math.min(rawEmpThisYear, yearLimits.totalLimit);
-    const rawMatch = calculateAnnualAgencyMatch(basePayThisYear, empThisYear, input.hasMatch);
-    const matchThisYear = Math.min(
-      rawMatch.totalMatch,
-      Math.max(0, yearLimits.annualAdditionsLimit - empThisYear)
-    );
+    if (isContributingThisYear) {
+      const payMultiplier = Math.pow(1 + input.annualPayRaisePct / 100, y - 1);
+      const basePayThisYear = safeBasePay * payMultiplier;
+      const totalCompThisYear = basePayThisYear + safeSpecialAnnual;
+      const yearLimits = getIrsLimitForAge(ageThisYear, input.taxYear);
 
-    // Split employee contribution into Roth & Traditional; apply SECURE 2.0 Roth catch-up rule
-    const mandatoryRothCatchUpThisYear =
-      ageThisYear >= 50 && totalCompThisYear > yearLimits.mandatoryRothCatchUpThreshold;
+      const rawEmpThisYear =
+        input.contributionMode === 'percent'
+          ? basePayThisYear * (Math.max(0, input.contributionPct) / 100)
+          : Math.max(0, input.dollarPerPayPeriod) * payPeriodsPerYear;
 
-    let empRothThisYear = empThisYear * rothRatio;
-    let empTradThisYear = empThisYear * (1 - rothRatio);
+      empThisYear = Math.min(rawEmpThisYear, yearLimits.totalLimit);
+      const rawMatch = calculateAnnualAgencyMatch(basePayThisYear, empThisYear, input.hasMatch);
+      matchThisYear = Math.min(
+        rawMatch.totalMatch,
+        Math.max(0, yearLimits.annualAdditionsLimit - empThisYear)
+      );
 
-    if (mandatoryRothCatchUpThisYear && empThisYear > yearLimits.baseLimit) {
-      const catchUpPortion = empThisYear - yearLimits.baseLimit;
-      const regularPortion = yearLimits.baseLimit;
-      empRothThisYear = regularPortion * rothRatio + catchUpPortion;
-      empTradThisYear = regularPortion * (1 - rothRatio);
+      // Split employee contribution into Roth & Traditional; apply SECURE 2.0 Roth catch-up rule
+      const mandatoryRothCatchUpThisYear =
+        ageThisYear >= 50 && totalCompThisYear > yearLimits.mandatoryRothCatchUpThreshold;
+
+      empRothThisYear = empThisYear * rothRatio;
+      empTradThisYear = empThisYear * (1 - rothRatio);
+
+      if (mandatoryRothCatchUpThisYear && empThisYear > yearLimits.baseLimit) {
+        const catchUpPortion = empThisYear - yearLimits.baseLimit;
+        const regularPortion = yearLimits.baseLimit;
+        empRothThisYear = regularPortion * rothRatio + catchUpPortion;
+        empTradThisYear = regularPortion * (1 - rothRatio);
+      }
     }
 
     // Monthly compounding: employee contributions + agency match (match ALWAYS goes to Traditional)
@@ -350,6 +377,8 @@ export function calculateTspProjection(input: TspProjectionInput): TspProjection
     finalTraditionalBalance: finalPoint.traditionalBalance,
     rothSharePct,
     traditionalSharePct,
+    effectiveSeparationAge,
+    contributingYears,
     yearlyData,
   };
 }

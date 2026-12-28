@@ -286,3 +286,234 @@ test('scripts/fetch-tsp.mjs CSV parser computes 1D, YTD, 1Y, and 10Y CAGR accura
   assert.equal(result.lFunds['L Income'].price, 28);
 });
 
+test('Early separation stops contributions and match at separationAge while continuing monthly compounding', () => {
+  const baseInput = {
+    taxYear: 2027 as const,
+    employmentType: 'federal' as const,
+    hasMatch: true,
+    annualBasePay: 100000,
+    monthlySpecialPay: 0,
+    currentAge: 32,
+    targetRetirementAge: 60,
+    currentBalance: 50000,
+    annualPayRaisePct: 2,
+    contributionMode: 'percent' as const,
+    contributionPct: 10,
+    dollarPerPayPeriod: 400,
+    rothSplitPct: 50,
+    expectedReturnPct: 9.0,
+    weightedExpenseRatioPct: 0.04,
+    showTodaysDollars: false,
+  };
+
+  const fullCareer = calculateTspProjection(baseInput);
+  const stopAt42 = calculateTspProjection({
+    ...baseInput,
+    earlySeparation: true,
+    separationAge: 42,
+  });
+
+  // 10 contributing years (ages 32..41 -> stops at 42)
+  assert.equal(stopAt42.effectiveSeparationAge, 42);
+  assert.equal(stopAt42.contributingYears, 10);
+  assert.ok(stopAt42.projectedBalance < fullCareer.projectedBalance);
+  assert.ok(stopAt42.totalAgencyMatchEarned < fullCareer.totalAgencyMatchEarned);
+  assert.ok(stopAt42.totalEmployeeContributed < fullCareer.totalEmployeeContributed);
+
+  // Employee contributions and agency match must freeze at Age 42 and stay constant through Age 60
+  const at42 = stopAt42.yearlyData.find((p) => p.age === 42)!;
+  const at43 = stopAt42.yearlyData.find((p) => p.age === 43)!;
+  const at60 = stopAt42.yearlyData.find((p) => p.age === 60)!;
+
+  assert.equal(at43.employeeContributions, at42.employeeContributions);
+  assert.equal(at60.employeeContributions, at42.employeeContributions);
+  assert.equal(at43.agencyMatch, at42.agencyMatch);
+  assert.equal(at60.agencyMatch, at42.agencyMatch);
+
+  // Existing balance must continue compounding after Age 42
+  assert.ok(at43.totalBalance > at42.totalBalance);
+  assert.ok(at60.totalBalance > at42.totalBalance * 3);
+
+  // Boundary: separationAge === currentAge -> $0 new employee & match, pure compounding of starting balance
+  const stopNow = calculateTspProjection({
+    ...baseInput,
+    earlySeparation: true,
+    separationAge: 32,
+  });
+  assert.equal(stopNow.totalEmployeeContributed, 0);
+  assert.equal(stopNow.totalAgencyMatchEarned, 0);
+  const expectedNetRate = (9.0 - 0.04) / 100;
+  const expectedPureCompounded = Math.round(50000 * Math.pow(1 + expectedNetRate, 28));
+  assert.ok(Math.abs(stopNow.projectedBalance - expectedPureCompounded) <= 5);
+
+  // Boundary: separationAge === targetRetirementAge -> identical to full career
+  const stopAtRetirement = calculateTspProjection({
+    ...baseInput,
+    earlySeparation: true,
+    separationAge: 60,
+  });
+  assert.equal(stopAtRetirement.projectedBalance, fullCareer.projectedBalance);
+  assert.equal(stopAtRetirement.totalAgencyMatchEarned, fullCareer.totalAgencyMatchEarned);
+});
+
+test('Shareable plan URL preserves early separation toggle and clamped separation age', async () => {
+  const { encodePlanToQueryString, decodePlanFromSearch } = await import('./planUrlState');
+
+  const qs = encodePlanToQueryString({
+    taxYear: 2027,
+    employmentType: 'military',
+    gsGrade: 'GS-12',
+    gsStep: 4,
+    localityId: 'rus',
+    federalSystem: 'fers',
+    milGrade: 'E-6',
+    milYos: '10',
+    milSystem: 'brs',
+    monthlySpecialPay: 0,
+    annualBasePay: 55000,
+    currentAge: 30,
+    targetRetirementAge: 60,
+    currentBalance: 40000,
+    annualPayRaisePct: 2,
+    contributionMode: 'percent',
+    contributionPct: 12,
+    dollarPerPayPeriod: 550,
+    rothSplitPct: 100,
+    allocation: { C: 80, S: 20, I: 0, F: 0, G: 0 },
+    returnOverridePct: null,
+    showTodaysDollars: false,
+    earlySeparation: true,
+    separationAge: 38,
+  });
+
+  assert.ok(qs.includes('sep=1'));
+  assert.ok(qs.includes('sepage=38'));
+
+  const decoded = decodePlanFromSearch(`?${qs}`);
+  assert.ok(decoded !== null);
+  assert.equal(decoded.earlySeparation, true);
+  assert.equal(decoded.separationAge, 38);
+
+  // Out-of-range separation age clamps to [currentAge, targetRetirementAge]
+  const clamped = decodePlanFromSearch('?age=35&ret=60&sep=1&sepage=25');
+  assert.equal(clamped?.separationAge, 35);
+});
+
+test('Cloudflare Function sanitizeTicker and parseYahooChartResponse compute 1Y/3Y/5Y/10Y CAGRs and $10k series', async () => {
+  const { sanitizeTicker, parseYahooChartResponse } = await import('../../functions/api/fund');
+
+  assert.equal(sanitizeTicker(' fselx '), 'FSELX');
+  assert.equal(sanitizeTicker('brk.b'), 'BRK.B');
+  assert.equal(sanitizeTicker('abc$%def'), 'ABCDEF');
+  assert.equal(sanitizeTicker(''), null);
+  assert.equal(sanitizeTicker('..'), null);
+  assert.equal(sanitizeTicker('.bad'), null);
+  assert.equal(sanitizeTicker('a..b'), null);
+
+  // Synthesize 121 monthly timestamps (10 full years) compounding at exactly 12%/yr
+  const startUtc = Date.UTC(2016, 11, 1) / 1000;
+  const timestamps: number[] = [];
+  const adjclose: Array<number | null> = [];
+  const close: Array<number | null> = [];
+
+  for (let m = 0; m <= 120; m++) {
+    const d = new Date(Date.UTC(2016, 11 + m, 1));
+    timestamps.push(Math.floor(d.getTime() / 1000));
+    const price = 100 * Math.pow(1.12, m / 12);
+    // Test null adjclose fallback on index 5
+    adjclose.push(m === 5 ? null : Number(price.toFixed(4)));
+    close.push(Number(price.toFixed(4)));
+  }
+  // Include a null bar to confirm null filtering
+  timestamps.push(startUtc + 999999999);
+  adjclose.push(null);
+  close.push(null);
+
+  const parsed = parseYahooChartResponse(
+    {
+      chart: {
+        error: null,
+        result: [
+          {
+            meta: {
+              symbol: 'FSELX',
+              longName: 'Fidelity Select Semiconductors Portfolio',
+              currency: 'USD',
+              regularMarketPrice: 310.58,
+            },
+            timestamp: timestamps,
+            indicators: {
+              adjclose: [{ adjclose }],
+              quote: [{ close }],
+            },
+          },
+        ],
+      },
+    },
+    'FSELX'
+  );
+
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  assert.equal(parsed.data.symbol, 'FSELX');
+  assert.equal(parsed.data.name, 'Fidelity Select Semiconductors Portfolio');
+  assert.equal(parsed.data.monthsAvailable, 121);
+  assert.equal(parsed.data.series[0].value10k, 10000);
+  assert.ok(Math.abs((parsed.data.cagr.oneYear ?? 0) - 12.0) < 0.25);
+  assert.ok(Math.abs((parsed.data.cagr.threeYear ?? 0) - 12.0) < 0.25);
+  assert.ok(Math.abs((parsed.data.cagr.fiveYear ?? 0) - 12.0) < 0.25);
+  assert.ok(Math.abs((parsed.data.cagr.tenYear ?? 0) - 12.0) < 0.25);
+});
+
+test('buildHistoricalMfwBacktest deducts TSP MFW fixed & trade fees and compares against C Fund 2016–2026', async () => {
+  const { parseYahooChartResponse } = await import('../../functions/api/fund');
+  const { buildHistoricalMfwBacktest } = await import('./mfwBacktest');
+
+  const timestamps: number[] = [];
+  const adjclose: number[] = [];
+  for (let m = 0; m <= 60; m++) {
+    const d = new Date(Date.UTC(2021, 11 + m, 1));
+    timestamps.push(Math.floor(d.getTime() / 1000));
+    adjclose.push(Number((100 * Math.pow(1.2, m / 12)).toFixed(4)));
+  }
+
+  const parsed = parseYahooChartResponse(
+    {
+      chart: {
+        error: null,
+        result: [
+          {
+            meta: { symbol: 'TESTX', longName: 'Test Growth Fund', regularMarketPrice: 248.83 },
+            timestamp: timestamps,
+            indicators: { adjclose: [{ adjclose }], quote: [{ close: adjclose }] },
+          },
+        ],
+      },
+    },
+    'TESTX'
+  );
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+
+  const backtest5Y = buildHistoricalMfwBacktest({
+    fund: parsed.data,
+    windowYears: 5,
+    startingAmount: 25000,
+    tradesPerYear: 4, // $132 + 4 * $28.75 = $247/yr => ~$1,235 over 5 yrs
+  });
+
+  assert.equal(backtest5Y.startingAmount, 25000);
+  assert.equal(backtest5Y.points[0].mfwNetBalance, 25000);
+  assert.equal(backtest5Y.points[0].cFundBalance, 25000);
+  assert.ok(
+    backtest5Y.totalTspFeesDeducted >= 1200 && backtest5Y.totalTspFeesDeducted <= 1280,
+    `Expected ~$1,235 TSP fees deducted, got ${backtest5Y.totalTspFeesDeducted}`
+  );
+  // Gross 20%/yr for 5 yrs on $25,000 is ~$62,208; after $247/yr fee drag should be slightly lower
+  assert.ok(backtest5Y.mfwFinalBalance > 59000 && backtest5Y.mfwFinalBalance < 62208);
+  assert.ok(backtest5Y.cFundFinalBalance > 30000);
+  assert.equal(backtest5Y.mfwOutperformed, true);
+});
+
+
+
