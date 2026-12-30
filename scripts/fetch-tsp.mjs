@@ -298,10 +298,13 @@ async function main() {
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
   const outPath = path.resolve(__dirname, '..', 'public', 'tsp-daily.json');
 
-  const response = await fetch(TSP_CSV_URL, {
+ const response = await fetch(TSP_CSV_URL, {
     headers: {
-      'User-Agent': 'TSP-Pulse-Updater/1.0',
+      'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
       Accept: 'text/csv,text/plain,*/*',
+      'Accept-Language': 'en-US,en;q=0.9',
+      Referer: 'https://www.tsp.gov/',
     },
   });
 
