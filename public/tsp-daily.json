@@ -1,146 +1,146 @@
 {
-  "asOf": "2026-12-29",
-  "generatedAt": "2026-12-30T02:17:23.062Z",
+  "asOf": "2026-12-30",
+  "generatedAt": "2026-12-31T02:17:37.664Z",
   "source": "https://www.tsp.gov/data/fund-price-history.csv",
   "funds": {
     "C": {
       "code": "C",
       "name": "C Fund",
       "subtitle": "S&P 500",
-      "price": 119.627,
-      "dayChangePct": -0.34,
-      "ytdPct": 9.24,
-      "oneYearPct": 8.29,
-      "tenYearCagrPct": 14.45
+      "price": 118.6248,
+      "dayChangePct": -0.84,
+      "ytdPct": 8.32,
+      "oneYearPct": 7.53,
+      "tenYearCagrPct": 14.41
     },
     "S": {
       "code": "S",
       "name": "S Fund",
       "subtitle": "Small/Mid Cap",
-      "price": 110.0047,
-      "dayChangePct": -0.42,
-      "ytdPct": 9.56,
-      "oneYearPct": 8.02,
-      "tenYearCagrPct": 10.34
+      "price": 108.9166,
+      "dayChangePct": -0.99,
+      "ytdPct": 8.47,
+      "oneYearPct": 7.44,
+      "tenYearCagrPct": 10.27
     },
     "I": {
       "code": "I",
       "name": "I Fund",
       "subtitle": "International",
-      "price": 60.5264,
-      "dayChangePct": 0.13,
-      "ytdPct": 9.07,
-      "oneYearPct": 8.89,
-      "tenYearCagrPct": 9.48
+      "price": 60.1812,
+      "dayChangePct": -0.57,
+      "ytdPct": 8.45,
+      "oneYearPct": 8.17,
+      "tenYearCagrPct": 9.36
     },
     "F": {
       "code": "F",
       "name": "F Fund",
       "subtitle": "Fixed Income",
-      "price": 20.769,
-      "dayChangePct": -0.13,
-      "ytdPct": -0.54,
-      "oneYearPct": -0.78,
-      "tenYearCagrPct": 1.78
+      "price": 20.7666,
+      "dayChangePct": -0.01,
+      "ytdPct": -0.55,
+      "oneYearPct": -0.75,
+      "tenYearCagrPct": 1.76
     },
     "G": {
       "code": "G",
       "name": "G Fund",
       "subtitle": "Gov Securities",
-      "price": 20.5163,
+      "price": 20.5191,
       "dayChangePct": 0.01,
-      "ytdPct": 4.74,
-      "oneYearPct": 4.76,
+      "ytdPct": 4.76,
+      "oneYearPct": 4.77,
       "tenYearCagrPct": 3.06
     }
   },
   "lFunds": {
     "L Income": {
       "name": "L Income",
-      "price": 30.9791,
-      "dayChangePct": -0.05,
-      "ytdPct": 5.94,
-      "oneYearPct": 5.74,
-      "tenYearCagrPct": 5.34
+      "price": 30.915,
+      "dayChangePct": -0.21,
+      "ytdPct": 5.72,
+      "oneYearPct": 5.54,
+      "tenYearCagrPct": 5.32
     },
     "L 2030": {
       "name": "L 2030",
-      "price": 62.4088,
-      "dayChangePct": -0.1,
-      "ytdPct": 7.42,
-      "oneYearPct": 6.98,
-      "tenYearCagrPct": 8.8
+      "price": 62.1621,
+      "dayChangePct": -0.4,
+      "ytdPct": 6.99,
+      "oneYearPct": 6.62,
+      "tenYearCagrPct": 8.76
     },
     "L 2035": {
       "name": "L 2035",
-      "price": 19.0416,
-      "dayChangePct": -0.13,
-      "ytdPct": 7.71,
-      "oneYearPct": 7.21,
+      "price": 18.9464,
+      "dayChangePct": -0.5,
+      "ytdPct": 7.17,
+      "oneYearPct": 6.74,
       "tenYearCagrPct": null
     },
     "L 2040": {
       "name": "L 2040",
-      "price": 73.1559,
-      "dayChangePct": -0.14,
-      "ytdPct": 7.92,
-      "oneYearPct": 7.38,
-      "tenYearCagrPct": 9.81
+      "price": 72.7569,
+      "dayChangePct": -0.55,
+      "ytdPct": 7.33,
+      "oneYearPct": 6.87,
+      "tenYearCagrPct": 9.76
     },
     "L 2045": {
       "name": "L 2045",
-      "price": 20.277,
-      "dayChangePct": -0.15,
-      "ytdPct": 8.11,
-      "oneYearPct": 7.52,
+      "price": 20.1586,
+      "dayChangePct": -0.58,
+      "ytdPct": 7.48,
+      "oneYearPct": 6.98,
       "tenYearCagrPct": null
     },
     "L 2050": {
       "name": "L 2050",
-      "price": 45.0064,
-      "dayChangePct": -0.16,
-      "ytdPct": 8.31,
-      "oneYearPct": 7.69,
-      "tenYearCagrPct": 10.66
+      "price": 44.726,
+      "dayChangePct": -0.62,
+      "ytdPct": 7.64,
+      "oneYearPct": 7.1,
+      "tenYearCagrPct": 10.6
     },
     "L 2055": {
       "name": "L 2055",
-      "price": 23.4232,
-      "dayChangePct": -0.19,
-      "ytdPct": 9.31,
-      "oneYearPct": 8.56,
+      "price": 23.2461,
+      "dayChangePct": -0.76,
+      "ytdPct": 8.48,
+      "oneYearPct": 7.84,
       "tenYearCagrPct": null
     },
     "L 2060": {
       "name": "L 2060",
-      "price": 23.4198,
-      "dayChangePct": -0.19,
-      "ytdPct": 9.3,
-      "oneYearPct": 8.55,
+      "price": 23.2428,
+      "dayChangePct": -0.76,
+      "ytdPct": 8.48,
+      "oneYearPct": 7.84,
       "tenYearCagrPct": null
     },
     "L 2065": {
       "name": "L 2065",
-      "price": 23.4164,
-      "dayChangePct": -0.19,
-      "ytdPct": 9.3,
-      "oneYearPct": 8.55,
+      "price": 23.2394,
+      "dayChangePct": -0.76,
+      "ytdPct": 8.47,
+      "oneYearPct": 7.83,
       "tenYearCagrPct": null
     },
     "L 2070": {
       "name": "L 2070",
-      "price": 13.878,
-      "dayChangePct": -0.19,
-      "ytdPct": 9.29,
-      "oneYearPct": 8.55,
+      "price": 13.7731,
+      "dayChangePct": -0.76,
+      "ytdPct": 8.47,
+      "oneYearPct": 7.83,
       "tenYearCagrPct": null
     },
     "L 2075": {
       "name": "L 2075",
-      "price": 12.1225,
-      "dayChangePct": -0.19,
-      "ytdPct": 9.29,
-      "oneYearPct": 8.55,
+      "price": 12.0308,
+      "dayChangePct": -0.76,
+      "ytdPct": 8.47,
+      "oneYearPct": 7.83,
       "tenYearCagrPct": null
     }
   }
